@@ -1,0 +1,122 @@
+#compdef loadcap
+# The commands and options come from `loadcap --help`, so they fit the installed version.
+# Each help text is read once per shell.
+
+typeset -gA _loadcap_help_cache
+
+_loadcap_help() {  # leaves the help text of "loadcap $1" in $REPLY
+  if (( ! ${+_loadcap_help_cache[${1:-all}]} )); then
+    _loadcap_help_cache[${1:-all}]="$(COLUMNS=200 loadcap $1 --help 2>/dev/null)"
+  fi
+  REPLY=$_loadcap_help_cache[${1:-all}]
+}
+
+_loadcap_commands() {
+  local REPLY line
+  local -a found match mbegin mend
+  _loadcap_help
+  for line in ${(f)REPLY}; do
+    if [[ $line =~ '^ {2,4}([a-z][a-z-]*) {2,}(.+)$' ]]; then
+      found+=("${match[1]}:${match[2]}")
+    fi
+  done
+  _describe -t commands 'loadcap command' found
+}
+
+_loadcap_options() {
+  local REPLY line name help
+  local -a found names match mbegin mend
+  _loadcap_help $1
+  for line in ${(f)REPLY}; do
+    [[ $line =~ '^  (-.*[^ ]) {2,}(.+)$' || $line =~ '^  (-.*)$' ]] || continue
+    help=${match[2]}
+    names=(${(s:, :)match[1]})
+    for name in $names; do
+      found+=("${name%% *}:$help")
+    done
+  done
+  _describe -o -t options 'option' found
+}
+
+_loadcap_jobs() {
+  local line id
+  local -a found match mbegin mend
+  # `loadcap status --json` prints one field per line, "id" before "label".
+  for line in ${(f)"$(loadcap status --json 2>/dev/null)"}; do
+    if [[ $line =~ '^ +"id": "([^"]+)"' ]]; then
+      id=$match[1]
+    elif [[ -n $id && $line =~ '^ +"label": "(.*)",?$' ]]; then
+      found+=("$id:$match[1]")
+      id=
+    fi
+  done
+  _describe -t jobs 'job' found
+}
+
+_loadcap_choices() {  # a line such as "  {install,uninstall,show}" in the help text
+  local REPLY line
+  local -a match mbegin mend
+  _loadcap_help $1
+  for line in ${(f)REPLY}; do
+    if [[ $line =~ '^  [{]([a-z0-9,-]+)[}]' ]]; then
+      compadd -- ${(s:,:)match[1]}
+      return
+    fi
+  done
+  _message 'no more arguments'
+}
+
+_loadcap() {
+  local cmd=$words[2]
+  if (( CURRENT == 2 )); then
+    if [[ $PREFIX == -* ]]; then
+      compadd -- --help --version
+    else
+      _loadcap_commands
+    fi
+    return
+  fi
+
+  if [[ $cmd == run ]]; then
+    # After `--` comes a command of its own, with its own completion.
+    local -i at=${words[(ie)--]}
+    if (( at < CURRENT )); then
+      shift $at words
+      (( CURRENT -= at ))
+      _normal
+      return
+    fi
+    if [[ $words[CURRENT-1] == --(cpu|ram|max-cpu|max-ram|approx-ram|vram|est|max-wait|label|name|session) ]]; then
+      _message 'value'
+      return
+    fi
+    if [[ $words[CURRENT-1] == --priority ]]; then
+      local -a levels=('1:someone is waiting' '2:normal' '3:background')
+      _describe 'priority' levels
+      return
+    fi
+    if [[ $PREFIX != -* ]]; then
+      compadd -- --
+      return
+    fi
+  fi
+
+  if [[ $PREFIX == -* ]]; then
+    _loadcap_options $cmd
+    return
+  fi
+  case $cmd in
+    pause|resume|stop|cancel|stop-after-save|priority)
+      if (( CURRENT == 3 )); then
+        _loadcap_jobs
+      else
+        _loadcap_choices $cmd
+      fi
+      ;;
+    fan) (( CURRENT == 3 )) && compadd -- quiet balanced full ;;
+    cap) (( CURRENT == 3 )) && compadd -- off ;;
+    *) (( CURRENT == 3 )) && _loadcap_choices $cmd ;;
+  esac
+}
+
+_loadcap "$@"

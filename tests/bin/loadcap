@@ -1,0 +1,55 @@
+#!/bin/sh
+# Stand-in for the tests: shortened answers of loadcap 0.5.1.
+case "$*" in
+  " --help"|"--help") cat <<'H'
+usage: loadcap [-h] [--version] <command> ...
+
+positional arguments:
+  <command>
+    run              wait for CPU and RAM, then run a command
+    status           machine, caps and active jobs
+    pause            pause a job
+    stop-after-save  stop a training job right after its next checkpoint
+    agents           add/remove loadcap rules in agent instruction files
+
+options:
+  -h, --help         show this help message and exit
+H
+  ;;
+  "run --help") cat <<'H'
+usage: loadcap run [-h] [--max-ram GB] [--max-wait TIME] [--priority {1,2,3}] [-q] ...
+
+options:
+  -h, --help          show this help message and exit
+  --max-ram GB        end the command when it uses more than this
+  --max-wait TIME     give up when the command has not started after this time
+  --priority {1,2,3}  1 = someone is waiting, 2 = normal, 3 = background
+  -q, --quiet         don't say which sizes were chosen
+H
+  ;;
+  "agents --help") cat <<'H'
+usage: loadcap agents [-h] {install,uninstall,show}
+
+positional arguments:
+  {install,uninstall,show}
+H
+  ;;
+  "status --json") cat <<'H'
+{
+  "schema": 1,
+  "jobs": [
+    {
+      "id": "j_aaa111",
+      "label": "cargo test: all",
+      "state": "running"
+    },
+    {
+      "id": "j_bbb222",
+      "label": "web build",
+      "state": "queued"
+    }
+  ]
+}
+H
+  ;;
+esac
