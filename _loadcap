@@ -67,7 +67,7 @@ _loadcap_choices() {  # a line such as "  {install,uninstall,show}" in the help 
 }
 
 _loadcap() {
-  local cmd=$words[2]
+  local REPLY cmd=$words[2]
   if (( CURRENT == 2 )); then
     if [[ $PREFIX == -* ]]; then
       compadd -- --help --version
@@ -86,7 +86,9 @@ _loadcap() {
       _normal
       return
     fi
-    if [[ $words[CURRENT-1] == --(cpu|ram|max-cpu|max-ram|approx-ram|vram|est|max-wait|label|name|session) ]]; then
+    # An option that wants a value stands in the help text with a word in capitals behind it: --slot NAME
+    _loadcap_help run
+    if [[ $words[CURRENT-1] == --* && $REPLY == *$'\n  '"$words[CURRENT-1] "[[:upper:]]* ]]; then
       _message 'value'
       return
     fi

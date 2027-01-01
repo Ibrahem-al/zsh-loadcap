@@ -56,6 +56,7 @@ expect 'a job by its label' $'loadcap pause j_\t\t' j_aaa111 'cargo test: all' j
 expect 'the wrapped command' $'loadcap run --cpu 2 -- loadcap stat\t' '-- loadcap status'
 expect 'choices' $'loadcap agents \t\t' install uninstall show
 expect 'priority' $'loadcap run --priority \t\t' 'someone is waiting'
+expect 'a value is typed' $'loadcap run --slot \t' '--slot' '!--slot -- '
 expect 'widget adds' $'make -j4\C-xl' 'loadcap run -- make -j4'
 expect 'widget removes' $'make -j4\C-xl\C-xl\C-e;echo A\'\'B\C-m' AB '!loadcap: '
 print -- "$bad failed"
